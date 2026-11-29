@@ -1,0 +1,30 @@
+# Dados e imagens do GLENDA: não versionar
+/data/*
+!data/README.md
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Resultados gerados (manter os diretórios)
+resultados/figuras/*
+!resultados/figuras/.gitkeep
+resultados/tabelas/*
+!resultados/tabelas/.gitkeep
+
+# Editores e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

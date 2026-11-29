@@ -1,0 +1,3 @@
+# Tabelas geradas pelos notebooks
+
+Arquivos de resultados gerados são ignorados pelo Git. Antes de compartilhar ou versionar uma tabela final, verifique se ela não expõe dados restritos.
