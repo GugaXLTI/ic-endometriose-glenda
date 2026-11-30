@@ -1,7 +1,10 @@
 # Tabela de literatura
 
-| Referência | Dataset | Objetivo | Método | Divisão dos dados | Métricas | Limitações/observações |
+| Referência | Dataset | Modelos | Resultados Principais | | Métricas | Limitações/observações |
 |---|---|---|---|---|---|---|
-|  |  |  |  |  |  |  |
+| Pogorelov et al. (2017) | Kvasir (4.000 imagens de endoscopia GI, 8 classes) | Features: Medidas globais (JCD, Tamura, Color Layout, Edge Histogram).
+Modelos: Random Forest (RF) e Logistic Model Tree (LMT). | Acurácia, Precisão, Recall, F1, MCC. | O melhor resultado foi a combinação de 6 features globais + LMT, com F1-score de 0.747 (cerca de 75% de acerto). Acurácia alta, mas redes neurais (CNN) ainda foram melhores (mas mais lentas). | 1. Dataset é de endoscopia GI, não de endometriose.
+2. O dataset é perfeitamente balanceado (500 imagens por classe). No mundo real (e no GLENDA), isso não acontece.
+3. Não avalia o vazamento de quadros vizinhos (viés de vídeo). |  
 
 Inclua referências completas na seção de referências ou em um gerenciador bibliográfico, conforme orientação da professora.
