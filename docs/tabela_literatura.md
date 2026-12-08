@@ -8,3 +8,5 @@
 ## Referências Completas
 
 *   **Pogorelov et al. (2017)**: POGORELOV, Konstantin et al. Kvasir: A Multi-Class Image-Dataset for Computer Aided Gastrointestinal Disease Detection. In: *Proceedings of the 8th ACM on Multimedia Systems Conference (MMSys)*. Taiwan, 2017. p. 1-6.
+
+*   **Agrawal et al. (2019)**: AGRAWAL, Taruna; GUPTA, Rahul; NARAYANAN, Shrikanth. On Evaluating CNN Representations for Low Resource Medical Image Classification. In: *2019 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)*. Brighton, UK, 2019. p. 1363-1367. (Disponível também como arXiv preprint arXiv:1903.11176).
