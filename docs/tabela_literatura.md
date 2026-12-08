@@ -1,10 +1,9 @@
-# Tabela de literatura
+# Tabela de Literatura
 
-| Referência | Dataset | Modelos / Features | Métricas | Resultados Principais | Limitações / Observações |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Pogorelov et al. (2017)** | Kvasir (4.000 imagens de endoscopia GI, 8 classes) | **Features:** Medidas globais (JCD, Tamura, Color Layout, Edge Histogram).<br>**Modelos:** Random Forest (RF) e Logistic Model Tree (LMT). | Acurácia, Precisão, Recall, F1, MCC. | O melhor resultado foi a combinação de 6 features globais + LMT, com F1-score de 0.747 (cerca de 75% de acerto). Acurácia alta, mas redes neurais (CNN) ainda foram melhores (mas mais lentas). | 1. Dataset é de endoscopia GI, não de endometriose.<br>2. O dataset é perfeitamente balanceado (500 imagens por classe). No mundo real (e no GLENDA), isso não acontece.<br>3. Não avalia o vazamento de quadros vizinhos (viés de vídeo). |
-
----
+| Referência | Dataset | Tipo de Tarefa e Divisão | Modelos / Features | Métricas | Resultados Principais | Limitações Declaradas pelos Autores | Análise Crítica (Nossa Observação) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Pogorelov et al. (2017)** | **Kvasir** (4.000 imagens, 8 classes, 500/classe) | Classificação multiclasse.<br>**Unidade de divisão:** Imagem (divisão aleatória). | **Features:** Medidas globais (JCD, Tamura, etc.).<br>**Modelos:** Random Forest, LMT, CNNs e Transfer Learning. | Acurácia, Precisão, Recall, F1, MCC, FPS. | O método clássico (6 GF LMT) superou as redes neurais no experimento, com **F1 de 0.747** (Acurácia ~0.937) e 80 FPS. | Os autores focam em criar o dataset e estabelecer um *baseline*. Não discutem a fundo o viés de seleção de imagens. | 1. O balanceamento artificial (500/classe) pode não representar a distribuição clínica real.<br>2. A divisão aleatória não avalia adequadamente a generalização para novos exames/pacientes.<br>3. Foco em endoscopia GI, não em endometriose. |
+| **Agrawal et al. (2019)** | **Kvasir** (8.000 imagens, 1.000/classe) | Classificação multiclasse.<br>**Unidade de divisão:** Imagem (divisão aleatória). | **Features:** Baseline (JCD, Tamura) vs. Redes Neurais (VGGNet, MobileNet, etc.). | Acurácia. | As redes neurais superaram as medidas simples.<br>Baseline: 71.6%<br>MobileNet: 81.7%<br>Combinado: 83.8%. | O estudo foca no cenário de "poucos recursos" (low resource) e em propor uma métrica para escolher CNNs sem testar todas. | 1. Uso exclusivo de Acurácia pode ser enganoso; faltam métricas clínicas (Recall/Sensibilidade).<br>2. O dataset continua sendo perfeitamente balanceado.<br>3. Assim como Pogorelov, não há separação explícita por paciente/vídeo. |
 
 ## Referências Completas
 
