@@ -163,6 +163,58 @@ def ler_notas_do_notion() -> str:
     except Exception as e:
         return f"Erro ao ler o Notion: {str(e)}"
 
+def ler_arquivos_do_projeto() -> str:
+    """Lê os CSVs de métricas em '../resultados/tabelas' e arquivos Markdown/texto em '../docs' do projeto."""
+    relatorio = []
+
+    # 1. Lê tabelas CSV de resultados dos modelos
+    pasta_tabelas = os.path.join("..", "resultados", "tabelas")
+    if os.path.exists(pasta_tabelas):
+        csvs = [f for f in os.listdir(pasta_tabelas) if f.lower().endswith(".csv")]
+        for csv_nome in csvs:
+            caminho = os.path.join(pasta_tabelas, csv_nome)
+            try:
+                with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
+                    linhas = "".join(f.readlines()[:40])
+                relatorio.append(f"### Tabela de Resultados ({csv_nome}):\n{linhas}")
+            except Exception as e:
+                relatorio.append(f"Erro ao ler {csv_nome}: {str(e)}")
+
+    # 2. Lê documentos de anotação da pasta docs/
+    pasta_docs = os.path.join("..", "docs")
+    if os.path.exists(pasta_docs):
+        docs = [f for f in os.listdir(pasta_docs) if f.lower().endswith((".md", ".txt", ".csv"))]
+        for doc_nome in docs:
+            caminho = os.path.join(pasta_docs, doc_nome)
+            try:
+                with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
+                    texto = f.read()[:3000]
+                relatorio.append(f"### Documento ({doc_nome}):\n{texto}")
+            except Exception as e:
+                relatorio.append(f"Erro ao ler {doc_nome}: {str(e)}")
+
+    return "\n\n".join(relatorio) if relatorio else "Nenhum arquivo encontrado em resultados/tabelas/ ou docs/ ainda."
+
+def salvar_referencia_bibliografica(
+    autores: str,
+    titulo_artigo: str,
+    revista_ou_conferencia: str,
+    ano: str,
+    doi_ou_link: str,
+    citacao_abnt: str,
+    citacao_bibtex: str,
+) -> str:
+    """Formata e salva uma referência bibliográfica completa (ABNT + BibTeX) na página do Notion."""
+    bloco_referencia = (
+        f"Autores: {autores} ({ano})\n"
+        f"Publicação: {revista_ou_conferencia}\n"
+        f"Link / DOI: {doi_ou_link}\n\n"
+        f"--- FORMATO ABNT (NBR 6023) ---\n{citacao_abnt}\n\n"
+        f"--- FORMATO BIBTEX (LaTeX/Overleaf) ---\n{citacao_bibtex}"
+    )
+    return adicionar_nota_no_notion(f"[Referência ABNT/BibTeX] {titulo_artigo}", bloco_referencia)
+
+
 
 st.title("🧬 Agente Pesquisador de IC")
 st.caption("Machine Learning & Triagem de Endometriose • Web + PubMed + Notion")
@@ -197,7 +249,10 @@ instrucao_sistema = (
     "2. Usar 'buscar_artigos_cientificos' para consultar artigos acadêmicos no PubMed e Europe PMC (use termos em inglês).\n"
     "3. Consultar o que já está anotado usando 'ler_notas_do_notion' antes de comparar estudos.\n"
     "4. Ler PDFs locais com 'listar_artigos_disponiveis' e 'ler_pdf_artigo', extraindo: Objetivo, Dataset/Variáveis, Modelos, Métricas e Limitações.\n"
-    "5. Salvar fichamentos com 'adicionar_nota_no_notion' e registrar testes de algoritmos com 'registrar_experimento_ml'."
+    "5. Salvar fichamentos com 'adicionar_nota_no_notion' e registrar testes de algoritmos com 'registrar_experimento_ml'.\n"
+    "6. Ler arquivos do projeto com 'ler_arquivos_do_projeto' para acessar resultados de modelos e documentação.\n"
+    "7. Salvar referências bibliográficas completas (ABNT + BibTeX) com 'salvar_referencia_bibliografica'.\n"
+    "8.Sempre que o usuário pedir citações ou referências bibliográficas de um artigo (da web, PubMed ou PDF), gere tanto no padrão ABNT (NBR 6023) quanto em BibTeX e salve no Notion usando 'salvar_referencia_bibliografica'.\n"
 )
 
 if "mensagens" not in st.session_state:
@@ -209,6 +264,8 @@ for msg in st.session_state.mensagens:
 
 prompt = st.chat_input("Digite sua pergunta sobre a pesquisa ou o dataset GLENDA...")
 
+modelos_disponiveis = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+
 if prompt:
     st.session_state.mensagens.append({"role": "user", "content": prompt})
     salvar_historico(st.session_state.mensagens)
@@ -217,8 +274,11 @@ if prompt:
 
     with st.chat_message("assistant"):
         with st.spinner("Pesquisando e executando ferramentas..."):
-            try:
-                if "chat_session" not in st.session_state:
+            resposta_texto = None
+            ultimo_erro = None
+
+            for modelo_atual in modelos_disponiveis:
+                try:
                     historico_gemini = [
                         types.Content(
                             role="user" if m["role"] == "user" else "model",
@@ -226,8 +286,8 @@ if prompt:
                         )
                         for m in st.session_state.mensagens[:-1]
                     ]
-                    st.session_state.chat_session = gemini_client.chats.create(
-                        model="gemini-3.5-flash-lite",
+                    chat = gemini_client.chats.create(
+                        model=modelo_atual,
                         history=historico_gemini,
                         config=types.GenerateContentConfig(
                             system_instruction=instrucao_sistema,
@@ -239,13 +299,24 @@ if prompt:
                                 adicionar_nota_no_notion,
                                 registrar_experimento_ml,
                                 ler_notas_do_notion,
+                                ler_arquivos_do_projeto,
+                                salvar_referencia_bibliografica,
                             ],
                             temperature=0.2,
                         ),
                     )
-                resposta = st.session_state.chat_session.send_message(prompt)
-                st.markdown(resposta.text)
-                st.session_state.mensagens.append({"role": "assistant", "content": resposta.text})
+                    resposta = chat.send_message(prompt)
+                    resposta_texto = resposta.text
+                    break
+                except Exception as e:
+                    ultimo_erro = e
+                    if "503" in str(e) or "UNAVAILABLE" in str(e):
+                        continue
+                    break
+
+            if resposta_texto:
+                st.markdown(resposta_texto)
+                st.session_state.mensagens.append({"role": "assistant", "content": resposta_texto})
                 salvar_historico(st.session_state.mensagens)
-            except Exception as e:
-                st.error(f"Erro ao processar resposta: {str(e)}")
+            else:
+                st.error(f"Erro ao processar resposta: {str(ultimo_erro)}")
