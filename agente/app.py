@@ -20,7 +20,7 @@ PASTA_ARTIGOS = "artigos"
 ARQUIVO_HISTORICO = "historico_chat.json"
 os.makedirs(PASTA_ARTIGOS, exist_ok=True)
 
-# --- PERSISTÊNCIA DO HISTÓRICO VISUAL ---
+
 def carregar_historico():
     if os.path.exists(ARQUIVO_HISTORICO):
         try:
@@ -30,11 +30,12 @@ def carregar_historico():
             return []
     return []
 
+
 def salvar_historico(mensagens):
     with open(ARQUIVO_HISTORICO, "w", encoding="utf-8") as f:
         json.dump(mensagens, f, ensure_ascii=False, indent=2)
 
-# --- FERRAMENTAS DO AGENTE ---
+
 def pesquisar_na_internet(consulta: str, max_resultados: int = 6) -> str:
     """Pesquisa na internet inteira (Kaggle, GitHub, arXiv, artigos e sites) sobre datasets, código e estudos."""
     try:
@@ -49,12 +50,14 @@ def pesquisar_na_internet(consulta: str, max_resultados: int = 6) -> str:
     except Exception as e:
         return f"Erro na pesquisa web: {str(e)}"
 
+
 def listar_artigos_disponiveis() -> str:
     """Lista todos os arquivos PDF disponíveis na pasta local 'artigos'."""
     arquivos = [f for f in os.listdir(PASTA_ARTIGOS) if f.lower().endswith(".pdf")]
     if not arquivos:
         return "Nenhum arquivo PDF encontrado na pasta 'artigos'."
     return f"Artigos disponíveis: {', '.join(arquivos)}"
+
 
 def ler_pdf_artigo(nome_arquivo: str) -> str:
     """Lê o texto de um arquivo PDF dentro da pasta local 'artigos'."""
@@ -71,28 +74,22 @@ def ler_pdf_artigo(nome_arquivo: str) -> str:
         return "\n".join(texto_paginas)
     except Exception as e:
         return f"Erro ao ler PDF: {str(e)}"
-
 def buscar_artigos_cientificos(termo_busca_ingles: str, max_resultados: int = 5) -> str:
     """Busca artigos científicos nas bases PubMed e Europe PMC usando termos em inglês."""
     resultados = []
+    base_ncbi = "https://nih.gov"
+    base_epmc = "https://ebi.ac.uk"
 
-    # 1. Busca no PubMed (NCBI E-utilities)
     try:
         resp_ids = requests.get(
-            "https://nih.gov",
-            params={
-                "db": "pubmed",
-                "term": termo_busca_ingles,
-                "retmax": max_resultados,
-                "retmode": "json",
-                "sort": "relevance",
-            },
+            f"{base_ncbi}/esearch.fcgi",
+            params={"db": "pubmed", "term": termo_busca_ingles, "retmax": max_resultados, "retmode": "json", "sort": "relevance"},
             timeout=10,
         ).json()
         ids = resp_ids.get("esearchresult", {}).get("idlist", [])
         if ids:
             resp_detalhes = requests.get(
-                "https://nih.gov",
+                f"{base_ncbi}/esummary.fcgi",
                 params={"db": "pubmed", "id": ",".join(ids), "retmode": "json"},
                 timeout=10,
             ).json().get("result", {})
@@ -105,64 +102,39 @@ def buscar_artigos_cientificos(termo_busca_ingles: str, max_resultados: int = 5)
     except Exception as e:
         resultados.append(f"Aviso PubMed: {str(e)}")
 
-    # 2. Busca no Europe PMC
     try:
         resp_epmc = requests.get(
-            "https://ebi.ac.uk",
-            params={
-                "query": termo_busca_ingles,
-                "format": "json",
-                "pageSize": max_resultados,
-                "resultType": "core",
-            },
+            base_epmc,
+            params={"query": termo_busca_ingles, "format": "json", "pageSize": max_resultados, "resultType": "core"},
             timeout=10,
         ).json()
         for item in resp_epmc.get("resultList", {}).get("result", []):
             doi = item.get("doi", "")
             link = f"https://doi.org{doi}" if doi else "Sem DOI"
             resumo = (item.get("abstractText") or "")[:300]
-            resultados.append(
-                f"[EuropePMC | {item.get('pubYear', 'N/A')}] {item.get('title', '')} "
-                f"| Link: {link} | Resumo: {resumo}..."
-            )
+            resultados.append(f"[EuropePMC | {item.get('pubYear', 'N/A')}] {item.get('title', '')} | Link: {link} | Resumo: {resumo}...")
     except Exception as e:
         resultados.append(f"Aviso EuropePMC: {str(e)}")
 
     return "\n\n".join(resultados) if resultados else "Nenhum artigo encontrado nas bases."
 
+
 def adicionar_nota_no_notion(titulo: str, conteudo: str) -> str:
     """Salva um título e texto detalhado na página de pesquisa do Notion."""
     try:
         paragrafos = [p.strip() for p in conteudo.split("\n") if p.strip()]
-        blocos = [
-            {
-                "object": "block",
-                "type": "heading_2",
-                "heading_2": {"rich_text": [{"type": "text", "text": {"content": titulo[:2000]}}]},
-            }
-        ]
+        blocos = [{"object": "block", "type": "heading_2", "heading_2": {"rich_text": [{"type": "text", "text": {"content": titulo[:2000]}}]}}]
         for p in paragrafos:
-            blocos.append(
-                {
-                    "object": "block",
-                    "type": "paragraph",
-                    "paragraph": {"rich_text": [{"type": "text", "text": {"content": p[:2000]}}]},
-                }
-            )
+            blocos.append({"object": "block", "type": "paragraph", "paragraph": {"rich_text": [{"type": "text", "text": {"content": p[:2000]}}]}})
         notion.blocks.children.append(block_id=PAGE_ID, children=blocos)
         return f"Sucesso: '{titulo}' salvo no Notion."
     except Exception as e:
         return f"Erro ao salvar no Notion: {str(e)}"
 
+
 def registrar_experimento_ml(
-    nome_experimento: str,
-    modelo: str,
-    preprocessamento: str,
-    acuracia: str,
-    sensibilidade: str,
-    especificidade: str,
-    roc_auc: str,
-    observacoes: str,
+    nome_experimento: str, modelo: str, preprocessamento: str,
+    acuracia: str, sensibilidade: str, especificidade: str, roc_auc: str, observacoes: str
 ) -> str:
     """Registra de forma padronizada os resultados de um experimento de Machine Learning no Notion."""
     resumo = (
@@ -171,6 +143,7 @@ def registrar_experimento_ml(
         f"Especificidade: {especificidade} | ROC-AUC: {roc_auc}\nObservações: {observacoes}"
     )
     return adicionar_nota_no_notion(f"[Experimento ML] {nome_experimento}", resumo)
+
 
 def ler_notas_do_notion() -> str:
     """Lê os títulos e parágrafos já salvos na página de pesquisa do Notion."""
@@ -190,7 +163,7 @@ def ler_notas_do_notion() -> str:
     except Exception as e:
         return f"Erro ao ler o Notion: {str(e)}"
 
-# --- INTERFACE STREAMLIT ---
+
 st.title("🧬 Agente Pesquisador de IC")
 st.caption("Machine Learning & Triagem de Endometriose • Web + PubMed + Notion")
 
@@ -213,12 +186,14 @@ with st.sidebar:
     if st.button("🗑️ Limpar histórico do chat"):
         st.session_state.mensagens = []
         salvar_historico([])
+        if "chat_session" in st.session_state:
+            del st.session_state["chat_session"]
         st.rerun()
 
 instrucao_sistema = (
     "Você é um assistente de Iniciação Científica especializado em Machine Learning "
     "aplicado à triagem de endometriose. Suas capacidades:\n"
-    "1. Usar 'pesquisar_na_internet' para buscar datasets (ex: GLENDA, Kaggle, GitHub), repositórios e informações gerais na web.\n"
+    "1. Usar 'pesquisar_na_internet' para buscar datasets (ex: GLENDA, Kaggle, GitHub), repositórios e informações na web.\n"
     "2. Usar 'buscar_artigos_cientificos' para consultar artigos acadêmicos no PubMed e Europe PMC (use termos em inglês).\n"
     "3. Consultar o que já está anotado usando 'ler_notas_do_notion' antes de comparar estudos.\n"
     "4. Ler PDFs locais com 'listar_artigos_disponiveis' e 'ler_pdf_artigo', extraindo: Objetivo, Dataset/Variáveis, Modelos, Métricas e Limitações.\n"
@@ -228,15 +203,49 @@ instrucao_sistema = (
 if "mensagens" not in st.session_state:
     st.session_state.mensagens = carregar_historico()
 
-if "chat_session" not in st.session_state:
-    historico_gemini = [
-        types.Content(
-            role="user" if m["role"] == "user" else "model",
-            parts=[types.Part.from_text(text=m["content"])],
-        )
-        for m in st.session_state.mensagens
-    ]
-    st.session_state.chat_session = gemini_client.chats.create(
-        model="gemini-3.5-flash-lite",
-        history=historico_gemini,
-        config=types.GenerateContentConfig)
+for msg in st.session_state.mensagens:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
+
+prompt = st.chat_input("Digite sua pergunta sobre a pesquisa ou o dataset GLENDA...")
+
+if prompt:
+    st.session_state.mensagens.append({"role": "user", "content": prompt})
+    salvar_historico(st.session_state.mensagens)
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Pesquisando e executando ferramentas..."):
+            try:
+                if "chat_session" not in st.session_state:
+                    historico_gemini = [
+                        types.Content(
+                            role="user" if m["role"] == "user" else "model",
+                            parts=[types.Part.from_text(text=m["content"])],
+                        )
+                        for m in st.session_state.mensagens[:-1]
+                    ]
+                    st.session_state.chat_session = gemini_client.chats.create(
+                        model="gemini-3.5-flash-lite",
+                        history=historico_gemini,
+                        config=types.GenerateContentConfig(
+                            system_instruction=instrucao_sistema,
+                            tools=[
+                                pesquisar_na_internet,
+                                listar_artigos_disponiveis,
+                                ler_pdf_artigo,
+                                buscar_artigos_cientificos,
+                                adicionar_nota_no_notion,
+                                registrar_experimento_ml,
+                                ler_notas_do_notion,
+                            ],
+                            temperature=0.2,
+                        ),
+                    )
+                resposta = st.session_state.chat_session.send_message(prompt)
+                st.markdown(resposta.text)
+                st.session_state.mensagens.append({"role": "assistant", "content": resposta.text})
+                salvar_historico(st.session_state.mensagens)
+            except Exception as e:
+                st.error(f"Erro ao processar resposta: {str(e)}")
