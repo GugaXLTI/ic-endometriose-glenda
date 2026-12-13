@@ -6,3 +6,10 @@ scikit-learn
 opencv-python
 jupyter
 notebook
+google-genai
+notion-client
+python-dotenv
+pypdf
+requests
+streamlit
+ddgs

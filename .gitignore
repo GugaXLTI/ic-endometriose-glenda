@@ -6,9 +6,12 @@
 .venv/
 venv/
 env/
+**/venv/
+**/.venv/
 
 # Python
 __pycache__/
+**/__pycache__/
 *.py[cod]
 .pytest_cache/
 .coverage
@@ -28,3 +31,11 @@ resultados/tabelas/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Agente de IA - Blindagem de chaves e arquivos locais
+.env
+**/.env
+historico_chat.json
+**/historico_chat.json
+artigos/*.pdf
+agente/artigos/*.pdf
